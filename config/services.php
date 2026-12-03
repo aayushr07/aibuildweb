@@ -47,4 +47,9 @@ return [
         'google_cse_cx' => env('GOOGLE_CSE_CX'),
     ],
 
+    'studio' => [
+        'username' => env('STUDIO_USERNAME', 'admin'),
+        'password' => env('STUDIO_PASSWORD'),
+    ],
+
 ];

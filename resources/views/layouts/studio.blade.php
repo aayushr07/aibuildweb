@@ -42,6 +42,14 @@
                 <a href="{{ route('home') }}" class="rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800">
                     + New Site
                 </a>
+                @if (filled(config('services.studio.password')))
+                    <form method="POST" action="{{ route('studio.logout') }}">
+                        @csrf
+                        <button type="submit" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+                            Log Out
+                        </button>
+                    </form>
+                @endif
             </div>
         </div>
     </header>
