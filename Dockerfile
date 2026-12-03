@@ -33,11 +33,21 @@ RUN apk add --no-cache \
 
 COPY docker/php.ini /etc/php85/conf.d/99-app.ini
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
-RUN chmod +x /usr/local/bin/entrypoint.sh
+RUN sed -i 's/\r$//' /usr/local/bin/entrypoint.sh && chmod +x /usr/local/bin/entrypoint.sh
 
 WORKDIR /var/www/html
 
-EXPOSE 80
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --no-interaction --prefer-dist --no-scripts --optimize-autoloader
+
+COPY . /var/www/html
+
+RUN composer dump-autoload --no-dev --optimize \
+    && php artisan package:discover --ansi \
+    && chmod -R 775 storage bootstrap/cache
+
+ENV PHP_CLI_SERVER_WORKERS=4
+
+EXPOSE 8080
 
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
-CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=80"]

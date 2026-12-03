@@ -41,3 +41,27 @@ Turn whatever a business owner already has into a ready-to-publish website — b
    ```sh
    docker compose exec app php artisan test
    ```
+
+## Deploy to Railway (`production` branch)
+
+Use the `production` branch (keeping `main` for local development):
+
+1. In Railway, create a **New Project -> Deploy from GitHub Repo** and select the **`production`** branch.
+2. Add a **MySQL** database service to the same project.
+3. Add a **Volume** to your app service mounted at `/var/www/html/storage/app/public` so uploaded photos, PDFs, and price lists persist across deploys.
+4. Set these environment variables on the app service:
+   - `APP_NAME="AI Builds My Website"`
+   - `APP_ENV=production`
+   - `APP_DEBUG=false`
+   - `APP_KEY=` (generate locally with `php artisan key:generate --show`)
+   - `APP_URL=https://<your-railway-domain>.up.railway.app`
+   - `DB_CONNECTION=mysql`
+   - `DB_HOST=${{MySQL.MYSQLHOST}}`
+   - `DB_PORT=${{MySQL.MYSQLPORT}}`
+   - `DB_DATABASE=${{MySQL.MYSQLDATABASE}}`
+   - `DB_USERNAME=${{MySQL.MYSQLUSER}}`
+   - `DB_PASSWORD=${{MySQL.MYSQLPASSWORD}}`
+   - `SESSION_DRIVER=database`
+   - `CACHE_STORE=database`
+   - `GEMINI_API_KEY=` (your free Gemini key)
+   - `GEMINI_MODEL=gemini-2.5-flash`
