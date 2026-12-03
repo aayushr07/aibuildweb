@@ -303,4 +303,60 @@ class WebsiteBuilderTest extends TestCase
         $publicResp->assertSee('Freshly Brewed at Oak Cafe');
         $publicResp->assertDontSee('Draft Preview Mode');
     }
+
+    public function test_studio_admin_protection_blocks_unauthenticated_studio_while_keeping_published_sites_public(): void
+    {
+        config([
+            'services.studio.username' => 'owner',
+            'services.studio.password' => 'super-secret-pass',
+        ]);
+
+        $website = Website::create([
+            'slug' => 'public-bakery',
+            'business_name' => 'Public Bakery',
+            'city' => 'Austin',
+            'status' => 'published',
+            'published_at' => now(),
+            'published_snapshot_json' => [
+                'business_name' => 'Public Bakery',
+                'city' => 'Austin',
+                'theme' => ['primary' => '#1e293b', 'secondary' => '#334155', 'accent' => '#d97706', 'background' => '#fafaf9', 'surface' => '#ffffff', 'text' => '#0f172a', 'font_style' => 'modern'],
+                'seo' => ['title' => 'Public Bakery', 'meta_description' => ''],
+                'sections' => [[
+                    'section_key' => 'hero',
+                    'type' => 'hero',
+                    'title' => 'Public Bakery Live',
+                    'subtitle' => 'Open to everyone',
+                    'content' => [],
+                ]],
+            ],
+        ]);
+
+        // Unauthenticated visitors are redirected to /admin/login for Studio
+        $this->get('/')->assertRedirect(route('studio.login'));
+        $this->get("/websites/{$website->id}")->assertRedirect(route('studio.login'));
+
+        // Published site remains public without admin login
+        $this->get('/site/public-bakery')
+            ->assertStatus(200)
+            ->assertSee('Public Bakery Live');
+
+        // Wrong password is rejected
+        $this->post('/admin/login', [
+            'username' => 'owner',
+            'password' => 'wrong-password',
+        ])->assertSessionHasErrors('password');
+        $this->get('/')->assertRedirect(route('studio.login'));
+
+        // Correct credentials unlock Studio
+        $this->post('/admin/login', [
+            'username' => 'owner',
+            'password' => 'super-secret-pass',
+        ])->assertRedirect('/');
+        $this->get('/')->assertStatus(200)->assertSee('Log Out');
+
+        // Logout locks Studio again
+        $this->post('/admin/logout')->assertRedirect(route('studio.login'));
+        $this->get('/')->assertRedirect(route('studio.login'));
+    }
 }
