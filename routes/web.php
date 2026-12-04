@@ -8,14 +8,16 @@ use App\Http\Controllers\WebsiteController;
 use App\Http\Middleware\StudioAuthMiddleware;
 use Illuminate\Support\Facades\Route;
 
+// Public main page (shows showcase of published websites + intake form; AI generation & studio actions require admin login)
+Route::get('/', [WebsiteController::class, 'index'])->name('home');
+
 // Admin login / logout routes (only enforced when STUDIO_PASSWORD is set)
 Route::get('/admin/login', [StudioAuthController::class, 'showLogin'])->name('studio.login');
 Route::post('/admin/login', [StudioAuthController::class, 'login'])->middleware('throttle:10,1')->name('studio.login.submit');
 Route::post('/admin/logout', [StudioAuthController::class, 'logout'])->name('studio.logout');
 
-// Protected Studio routes
+// Protected Studio & AI Generation routes
 Route::middleware([StudioAuthMiddleware::class])->group(function () {
-    Route::get('/', [WebsiteController::class, 'index'])->name('home');
     Route::post('/settings/ai-key', [WebsiteController::class, 'storeSessionAiKey'])->name('settings.ai-key');
 
     Route::post('/websites', [WebsiteController::class, 'store'])->name('websites.store');

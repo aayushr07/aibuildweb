@@ -83,6 +83,14 @@
                 </form>
             @endif
         @endif
+
+        <form method="POST" action="{{ route('websites.destroy', $website) }}" onsubmit="return confirm('Permanently delete this website project, all sections, and uploaded files?')">
+            @csrf
+            @method('DELETE')
+            <button type="submit" class="rounded-xl border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50">
+                Delete
+            </button>
+        </form>
     </div>
 </div>
 

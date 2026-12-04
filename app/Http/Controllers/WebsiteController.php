@@ -8,22 +8,27 @@ use App\Services\Ingestion\IngestionOrchestrator;
 use App\Services\WebsiteBuilder\WebsiteGeneratorService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Throwable;
 
 class WebsiteController extends Controller
 {
-    public function index(GeminiClient $gemini): View
+    public function index(Request $request, GeminiClient $gemini): View
     {
-        $websites = Website::withCount(['sources', 'pendingClarifications', 'sections'])
-            ->latest()
-            ->take(20)
-            ->get();
+        $isStudioUnlocked = ! filled(config('services.studio.password'))
+            || $request->session()->get('studio_authenticated') === true;
 
+        $query = Website::withCount(['sources', 'pendingClarifications', 'sections'])->latest();
+        if (! $isStudioUnlocked) {
+            $query->where('status', 'published')->whereNotNull('published_at');
+        }
+
+        $websites = $query->take(20)->get();
         $hasGeminiKey = $gemini->isConfigured(session('gemini_api_key'));
 
-        return view('studio.index', compact('websites', 'hasGeminiKey'));
+        return view('studio.index', compact('websites', 'hasGeminiKey', 'isStudioUnlocked'));
     }
 
     public function store(Request $request, IngestionOrchestrator $orchestrator): RedirectResponse
@@ -255,9 +260,10 @@ class WebsiteController extends Controller
 
     public function destroy(Website $website): RedirectResponse
     {
+        Storage::disk('public')->deleteDirectory("websites/{$website->id}");
         $website->delete();
 
-        return redirect()->route('home')->with('status', 'Website project deleted.');
+        return redirect()->route('home')->with('status', 'Website project and uploaded files deleted.');
     }
 
     public function storeSessionAiKey(Request $request): RedirectResponse
