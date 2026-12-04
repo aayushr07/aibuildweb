@@ -29,26 +29,33 @@
 
             <div class="flex items-center gap-3">
                 @php
+                    $studioUnlocked = ! filled(config('services.studio.password')) || session('studio_authenticated') === true;
                     $geminiConfigured = $hasGeminiKey ?? app(\App\Services\Ai\GeminiClient::class)->isConfigured(session('gemini_api_key'));
                 @endphp
-                <button
-                    type="button"
-                    onclick="document.getElementById('ai-key-modal').classList.toggle('hidden')"
-                    class="inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold transition {{ $geminiConfigured ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100' : 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100' }}"
-                >
-                    <span class="h-2 w-2 rounded-full {{ $geminiConfigured ? 'bg-emerald-500' : 'bg-amber-500' }}"></span>
-                    {{ $geminiConfigured ? 'Gemini AI Ready' : 'Configure Gemini Key' }}
-                </button>
-                <a href="{{ route('home') }}" class="rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800">
-                    + New Site
-                </a>
-                @if (filled(config('services.studio.password')))
-                    <form method="POST" action="{{ route('studio.logout') }}">
-                        @csrf
-                        <button type="submit" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">
-                            Log Out
-                        </button>
-                    </form>
+                @if ($studioUnlocked)
+                    <button
+                        type="button"
+                        onclick="document.getElementById('ai-key-modal').classList.toggle('hidden')"
+                        class="inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold transition {{ $geminiConfigured ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100' : 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100' }}"
+                    >
+                        <span class="h-2 w-2 rounded-full {{ $geminiConfigured ? 'bg-emerald-500' : 'bg-amber-500' }}"></span>
+                        {{ $geminiConfigured ? 'Gemini AI Ready' : 'Configure Gemini Key' }}
+                    </button>
+                    <a href="{{ route('home') }}" class="rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800">
+                        + New Site
+                    </a>
+                    @if (filled(config('services.studio.password')))
+                        <form method="POST" action="{{ route('studio.logout') }}">
+                            @csrf
+                            <button type="submit" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+                                Log Out
+                            </button>
+                        </form>
+                    @endif
+                @else
+                    <a href="{{ route('studio.login') }}" class="rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800">
+                        Admin Login
+                    </a>
                 @endif
             </div>
         </div>

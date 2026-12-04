@@ -304,14 +304,16 @@ class WebsiteBuilderTest extends TestCase
         $publicResp->assertDontSee('Draft Preview Mode');
     }
 
-    public function test_studio_admin_protection_blocks_unauthenticated_studio_while_keeping_published_sites_public(): void
+    public function test_studio_admin_protection_allows_public_home_showcase_and_blocks_ai_generation_until_login(): void
     {
+        Storage::fake('public');
+
         config([
             'services.studio.username' => 'owner',
             'services.studio.password' => 'super-secret-pass',
         ]);
 
-        $website = Website::create([
+        $published = Website::create([
             'slug' => 'public-bakery',
             'business_name' => 'Public Bakery',
             'city' => 'Austin',
@@ -332,31 +334,58 @@ class WebsiteBuilderTest extends TestCase
             ],
         ]);
 
-        // Unauthenticated visitors are redirected to /admin/login for Studio
-        $this->get('/')->assertRedirect(route('studio.login'));
-        $this->get("/websites/{$website->id}")->assertRedirect(route('studio.login'));
+        $draft = Website::create([
+            'slug' => 'secret-draft',
+            'business_name' => 'Secret Draft',
+            'city' => 'Austin',
+            'status' => 'draft',
+        ]);
 
-        // Published site remains public without admin login
+        Storage::disk('public')->put("websites/{$published->id}/photos/test.jpg", 'fake-bytes');
+
+        // 1. Main page is publicly viewable showing published websites, while hiding unpublished drafts
+        $this->get('/')
+            ->assertStatus(200)
+            ->assertSee('Public Bakery')
+            ->assertDontSee('Secret Draft')
+            ->assertSee('Admin Login');
+
+        // 2. Trying to open workspace, generate with AI, or delete redirects to /admin/login
+        $this->get("/websites/{$published->id}")->assertRedirect(route('studio.login'));
+        $this->post('/websites', ['business_name' => 'Test'])->assertRedirect(route('studio.login'));
+        $this->post("/websites/{$published->id}/generate")->assertRedirect(route('studio.login'));
+        $this->delete("/websites/{$published->id}")->assertRedirect(route('studio.login'));
+
+        // 3. Published site remains public without admin login
         $this->get('/site/public-bakery')
             ->assertStatus(200)
             ->assertSee('Public Bakery Live');
 
-        // Wrong password is rejected
+        // 4. Wrong password is rejected
         $this->post('/admin/login', [
             'username' => 'owner',
             'password' => 'wrong-password',
         ])->assertSessionHasErrors('password');
-        $this->get('/')->assertRedirect(route('studio.login'));
+        $this->get("/websites/{$published->id}")->assertRedirect(route('studio.login'));
 
-        // Correct credentials unlock Studio
+        // 5. Correct credentials unlock full Studio (including drafts, Delete, and Log Out)
         $this->post('/admin/login', [
             'username' => 'owner',
             'password' => 'super-secret-pass',
-        ])->assertRedirect('/');
-        $this->get('/')->assertStatus(200)->assertSee('Log Out');
+        ])->assertRedirect("/websites/{$published->id}");
+        $this->get('/')
+            ->assertStatus(200)
+            ->assertSee('Secret Draft')
+            ->assertSee('Delete')
+            ->assertSee('Log Out');
 
-        // Logout locks Studio again
+        // 6. Admin can delete a published website and its uploaded files directory
+        $this->delete("/websites/{$published->id}")->assertRedirect('/');
+        $this->assertDatabaseMissing('websites', ['id' => $published->id]);
+        $this->assertFalse(Storage::disk('public')->exists("websites/{$published->id}/photos/test.jpg"));
+
+        // 7. Logout locks Studio again
         $this->post('/admin/logout')->assertRedirect(route('studio.login'));
-        $this->get('/')->assertRedirect(route('studio.login'));
+        $this->get("/websites/{$draft->id}")->assertRedirect(route('studio.login'));
     }
 }

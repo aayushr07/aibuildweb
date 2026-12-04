@@ -126,8 +126,14 @@
                     >{{ old('user_notes') }}</textarea>
                 </div>
 
+                @if (! $isStudioUnlocked)
+                    <div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+                        <strong>Admin authentication required for AI generation:</strong> You can browse all published websites on the right. Submitting this form will ask you to sign in first.
+                    </div>
+                @endif
+
                 <button type="submit" class="w-full rounded-xl bg-slate-900 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-slate-800">
-                    Analyze Sources &amp; Build My Website
+                    {{ $isStudioUnlocked ? 'Analyze Sources & Build My Website' : 'Sign In & Build With AI' }}
                 </button>
             </form>
         </div>
@@ -154,20 +160,33 @@
         </div>
 
         <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-800">Saved Projects in MySQL</h2>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-800">
+                {{ $isStudioUnlocked ? 'Saved Projects in MySQL' : 'Websites Made With AI Builds' }}
+            </h2>
             @if ($websites->isEmpty())
-                <p class="mt-3 text-xs text-slate-500">No websites created yet. Fill out any mix of inputs on the left to start your first project.</p>
+                <p class="mt-3 text-xs text-slate-500">
+                    {{ $isStudioUnlocked ? 'No websites created yet. Fill out any mix of inputs on the left to start your first project.' : 'No published websites are live yet.' }}
+                </p>
             @else
                 <div class="mt-3 divide-y divide-slate-100">
                     @foreach ($websites as $site)
                         <div class="flex items-center justify-between py-3">
                             <div class="min-w-0 pr-3">
-                                <a href="{{ route('websites.show', $site) }}" class="block truncate text-sm font-semibold text-slate-900 hover:underline">
-                                    {{ $site->business_name ?: 'Untitled Business' }}
-                                    @if ($site->city)
-                                        <span class="font-normal text-slate-500">· {{ $site->city }}</span>
-                                    @endif
-                                </a>
+                                @if ($isStudioUnlocked)
+                                    <a href="{{ route('websites.show', $site) }}" class="block truncate text-sm font-semibold text-slate-900 hover:underline">
+                                        {{ $site->business_name ?: 'Untitled Business' }}
+                                        @if ($site->city)
+                                            <span class="font-normal text-slate-500">· {{ $site->city }}</span>
+                                        @endif
+                                    </a>
+                                @else
+                                    <a href="{{ $site->publicUrl() }}" target="_blank" class="block truncate text-sm font-semibold text-slate-900 hover:underline">
+                                        {{ $site->business_name ?: 'Untitled Business' }}
+                                        @if ($site->city)
+                                            <span class="font-normal text-slate-500">· {{ $site->city }}</span>
+                                        @endif
+                                    </a>
+                                @endif
                                 <div class="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
                                     @if ($site->isPublished())
                                         <span class="rounded-full bg-emerald-100 px-2 py-0.5 font-semibold text-emerald-800">Published</span>
@@ -183,12 +202,21 @@
                             <div class="flex shrink-0 items-center gap-2">
                                 @if ($site->isPublished())
                                     <a href="{{ $site->publicUrl() }}" target="_blank" class="rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-100">
-                                        Live
+                                        {{ $isStudioUnlocked ? 'Live' : 'View Site' }}
                                     </a>
                                 @endif
-                                <a href="{{ route('websites.show', $site) }}" class="rounded-lg bg-slate-900 px-3 py-1 text-xs font-semibold text-white hover:bg-slate-800">
-                                    Open
-                                </a>
+                                @if ($isStudioUnlocked)
+                                    <a href="{{ route('websites.show', $site) }}" class="rounded-lg bg-slate-900 px-3 py-1 text-xs font-semibold text-white hover:bg-slate-800">
+                                        Open
+                                    </a>
+                                    <form method="POST" action="{{ route('websites.destroy', $site) }}" onsubmit="return confirm('Permanently delete {{ addslashes($site->business_name ?: 'this project') }} and its uploaded files?')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50">
+                                            Delete
+                                        </button>
+                                    </form>
+                                @endif
                             </div>
                         </div>
                     @endforeach
